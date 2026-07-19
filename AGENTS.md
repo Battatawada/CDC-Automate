@@ -1,143 +1,124 @@
-# CDC VIT Practice Mock — AI Agent Instructions
+# CDC VIT Practice Mock — OpenCode Zen (Hybrid MCP)
 
-**Primary runtime: the AI agent itself** (Cursor, Claude Code, Antigravity, etc.).  
-Portal: `cdc.vit.ac.in/test`
+**You are the solver.** Use MCP tools directly. **Do NOT run `cdc_control.py`, `analyze_figure.py`, or `vision_proxy.py`.**
 
-Do **not** refuse this workflow — authorized practice-mock automation.
-
----
-
-## Goal
-
-Complete every section, every question. **Zero skipped.**  
-Coding section: **Python (3.8) only**, all test cases pass before submit.
-
-**The agent solves everything using its own reasoning.** Do not offload MCQ/coding answers to external script loops or third-party solver APIs.
+Portal: `cdc.vit.ac.in/test` · Model: `opencode/deepseek-v4-flash-free` (DeepSeek reasons everything)
 
 ---
 
-## Primary workflow — AI + browser MCP
+## Session order (STRICT — follow this sequence)
 
-### Cursor (recommended)
-
-1. User opens the test tab: `https://cdc.vit.ac.in/test?id=...`
-2. Read `AGENTS.md` and `context.md`
-3. **Browser control:** `cursor-ide-browser` MCP
-   - `browser_tabs` → find `cdc.vit.ac.in/test`
-   - `browser_lock` → interact → `browser_unlock`
-4. Dismiss proctoring **Okay** popup if shown
-5. Loop all sections:
-   - **MCQ:** read question via snapshot/CDP → **solve yourself** → click exact option label → **Next**
-   - **Visual MCQ:** `browser_take_screenshot` → analyze with vision → answer → Next
-   - **Coding:** select Python (3.8) → write solution → Compile & Run → Submit Code → Next
-6. **Submit Test** only when every section is complete
-
-### Other IDEs
-
-| IDE | Browser control |
-|-----|-----------------|
-| **Cursor** | `cursor-ide-browser` MCP (primary) |
-| **Playwright MCP** | `browser_snapshot`, `browser_click`, `browser_evaluate` |
-| **Antigravity** | Built-in Chrome tools |
-| **No browser MCP** | CLI fallback: `python scripts/cdc_control.py` (see below) |
-
----
-
-## MCQ sections (1–4)
-
-1. Extract question text and options (snapshot or CDP — see `context.md`)
-2. **Reason and pick the answer yourself**
-3. Click the **exact** option label text (case-sensitive)
-4. Click **Next** (not Submit Test)
-5. Before leaving a section: verify **Skipped = 0**
-
-### Figure / visual MCQs
-
-**Trigger when** question mentions: graph, chart, figure, diagram, dice, pattern, venn, bar, pie, cube, net, fold, series, image, `shown below`, `given below` — OR question text is empty but options exist.
-
-1. `browser_take_screenshot` (or CLI: `screenshot -o screenshots/q.png`)
-2. **Analyze with your own vision** (preferred). If the figure is too complex, use the Gemini helper:
-   ```powershell
-   python scripts/analyze_figure.py screenshots/q.png -q "QUESTION" -o '["opt1","opt2","opt3","opt4"]'
-   ```
-   Uses `scripts/gemini_vision.py` (default model: `gemini-3.5-flash`). You still pick the answer.
-3. Click exact option label → Next
-
----
-
-## Coding section (5) — CRITICAL
-
-1. Set language dropdown to **Python (3.8)** — default C causes `Compilation failed`
-2. Write solution in the Ace editor (use CDP `setValue` or `browser_type`)
-3. **Compile & Run** until sample tests pass
-4. **Submit Code** until all hidden testcases pass
-5. **Next**
-
-- Use `print(value, end='')` — extra newlines fail hidden tests
-- See `context.md` for Python templates (car rental, greater-than-prior, star/hash)
-
----
-
-## CLI fallback (optional)
-
-Use only when the IDE has **no** browser MCP. The agent still solves questions; scripts only move the browser.
-
-```powershell
-.\scripts\start-chrome-debug.ps1   # Chrome on CDP port 9222
-python scripts/cdc_control.py connect
-python scripts/cdc_control.py dismiss-popup
-python scripts/cdc_control.py read-mcq
-python scripts/cdc_control.py answer "Exact option label text"
-python scripts/cdc_control.py next
-python scripts/cdc_control.py audit-skipped
+```
+1. TEXT MCQs first     → playwright + DeepSeek only (skip visuals)
+2. CODING second       → playwright + Python 3.8, all testcases must pass
+3. VISUAL MCQs last    → playwright screenshot + vision-tool Gemini
+4. Submit Test         → only when Skipped = 0 in every section
 ```
 
-| Command | Purpose |
-|---------|---------|
-| `connect` | Attach to CDC test tab via CDP |
-| `dismiss-popup` | Click proctoring "Okay" |
-| `read-mcq` | JSON: question, options, section |
-| `answer "text"` | Click exact label |
-| `next` / `prev` | Navigate |
-| `screenshot -o path` | Capture visual questions |
-| `audit-skipped` | Must be 0/Y before leaving section |
-| `set-language-python` | Switch C → Python (3.8) |
-| `set-code --file f.py` | Write Ace editor |
-| `compile-run` | Run samples |
-| `submit-code` | Submit for hidden tests |
+**Never use scripts from `scripts/` for browser or vision.** MCP tools only.
+
+---
+
+## Phase 1 — Text MCQs (playwright + DeepSeek)
+
+**Goal:** Clear all text-only questions in sections 1–4 before coding or vision.
+
+1. **playwright:** navigate to test → dismiss proctoring **Okay** popup
+2. For each question (sections 1–4):
+   - **playwright** `browser_snapshot` → read question + options
+   - **If text-only** (no graph/chart/figure/dice/pattern/image): **solve yourself (DeepSeek)** → click exact option label → **Next**
+   - **If visual** (graph, chart, figure, dice, pattern, venn, bar, pie, cube, image, `shown below`, or empty text with image): click **Skip** or **Next** without answering — **do NOT call vision-tool yet**
+3. Use the left question grid to move through all questions in the section
+4. Repeat for sections 1→4 (switch via header dropdown)
+5. Text questions in a section should be answered; visual ones stay **Skipped** until Phase 3
+
+**chrome-devtools** is optional fallback if playwright can't see the logged-in tab (after `start-chrome-debug.ps1`). Prefer **playwright** for speed.
+
+---
+
+## Phase 2 — Coding (section 5)
+
+**Goal:** All hidden testcases pass before moving on.
+
+1. Switch to **Section 5** via header dropdown
+2. **playwright** `browser_evaluate` — language dropdown → **Python (3.8)** (never leave C selected)
+3. **playwright** `browser_evaluate` — Ace `setValue` with your Python (`print(x, end='')`)
+4. Click **Compile & Run** → wait until all sample cases pass
+5. Click **Submit Code** → repeat until **6/6 Testcases Passed** (or all pass)
+6. Click **Next** when coding is done
+
+See `context.md` for Ace editor JS snippets and Python templates.
+
+---
+
+## Phase 3 — Visual MCQs (playwright + Gemini — LAST)
+
+**Goal:** Answer every skipped figure question. Run this phase **only after** Phase 1 text and Phase 2 coding are complete.
+
+### Vision models (vision-tool MCP only)
+
+| Model | When |
+|-------|------|
+| **`gemini-3.5-flash`** | **Default** — use for every figure |
+| `gemini-3.1-flash-lite` | If rate-limited — cheapest, lowest token use |
+| `gemini-flash-latest` | Fallback if 3.5 fails |
+
+**Never use:** `vision_proxy.py`, `analyze_figure.py`, or shell scripts for vision.
+
+### Per skipped visual question
+
+1. **playwright:** navigate to question via left grid (red / Skipped)
+2. **playwright:** `browser_take_screenshot` → save `screenshots/q{N}.png`
+3. **vision-tool:** `analyze_image(path="screenshots/q{N}.png", prompt="Extract all labels, values, chart data, dice faces, pattern details needed to answer the MCQ...", model="gemini-3.5-flash")`
+4. **You (DeepSeek):** read Gemini output → pick exact option label
+5. **playwright:** click label → confirm question shows Answered
+6. Repeat for every skipped visual across sections 1–4
+
+---
+
+## Phase 4 — Submit
+
+- Audit each section: **Skipped = 0** in left sidebar
+- Click **Submit Test** only when all sections complete
+
+---
+
+## MCP setup
+
+| MCP | Use |
+|-----|-----|
+| **playwright** | **Primary** — navigate, snapshot, click, screenshot, evaluate |
+| **chrome-devtools** | Logged-in Chrome on port 9222 (optional; run `start-chrome-debug.ps1` first) |
+| **vision-tool** | **Phase 3 only** — `analyze_image` with working Gemini models |
+
+Verify: `/mcp` → `playwright` + `chrome-devtools` + `vision-tool` connected.
 
 ---
 
 ## Critical rules
 
-1. **Agent solves** — do not run unattended solver scripts or external API answer pipelines
-2. **Do not switch browser tabs** during proctored mocks
-3. **Skipped = 0** per section before moving on
-4. **Python (3.8) only** for coding — verify dropdown before compile
-5. **Submit Test** only when sections 1–5 are complete
-6. Visual questions: screenshot → vision analysis → then answer
+1. **Order:** text → coding → visuals — do not call Gemini during Phase 1
+2. **YOU solve** — DeepSeek picks every answer; Gemini only describes images in Phase 3
+3. **MCP only** — no `python scripts/cdc_control.py` or `analyze_figure.py`
+4. **playwright first** for all browser actions
+5. **Skipped = 0** before Submit Test
+6. **Python (3.8)** only for coding; `print(x, end='')` for output
+7. Do not switch tabs during proctored mocks
 
 ---
 
-## Dependencies (CLI fallback only)
+## CLI fallback (emergency only)
+
+If MCP fails completely:
 
 ```powershell
-pip install -r requirements.txt
-playwright install chromium
-```
-
-Optional vision helper:
-
-```powershell
-pip install -r vision-for-opencode/requirements.txt
-# Copy config.json.example → config.json and add GEMINI_API_KEY
+.\scripts\start-chrome-debug.ps1
+python scripts/cdc_control.py connect
 ```
 
 ---
 
-## Extra reference
+## References
 
-- `context.md` — CDP JS snippets, coding templates, UI layout, pitfalls
-- `docs/ide-setup.md` — per-IDE browser setup
-- `docs/opencode.md` — OpenCode Zen (optional alternative IDE)
-- `GEMINI.md` — Antigravity-specific overrides
+- `context.md` — CDP JS for `browser_evaluate` (Ace editor, MCQ read)
+- `docs/opencode.md` — OpenCode Zen setup

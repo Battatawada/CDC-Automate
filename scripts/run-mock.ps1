@@ -1,39 +1,47 @@
 #Requires -Version 5.1
-<#
-.SYNOPSIS
-  Start CDC practice mock automation via OpenCode Zen CLI.
-#>
 param(
-    [string]$Model = "opencode/deepseek-v4-flash",
-    [switch]$Free
+    [string]$Model = "opencode/deepseek-v4-flash-free",
+    [switch]$DebugChrome
 )
 
-$ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-if ($Free) { $Model = "opencode/deepseek-v4-flash-free" }
-
-# Turn ON remote debugging Chrome
-Write-Host "Starting Chrome with remote debugging..." -ForegroundColor Cyan
-& "$PSScriptRoot\start-chrome-debug.ps1"
-Start-Sleep -Seconds 3
+if ($DebugChrome) {
+    Write-Host "Starting Chrome with remote debugging (port 9222)..." -ForegroundColor Cyan
+    & "$PSScriptRoot\start-chrome-debug.ps1"
+    Start-Sleep -Seconds 3
+}
 
 $Prompt = @"
-Read AGENTS.md in this repo — it has the full workflow.
+Read AGENTS.md. YOU solve the CDC practice mock. NO scripts from scripts/ folder.
 
-CDC practice mock via scripts/cdc_control.py ONLY (bash, no browser MCP).
-Model: $Model (OpenCode Zen).
+Model: $Model (OpenCode Zen / DeepSeek).
 
-Chrome remote debugging is ON (port 9222). Run connect first.
+MCP only — do NOT run cdc_control.py, analyze_figure.py, or vision_proxy.py.
 
-1. python scripts/cdc_control.py connect
-2. python scripts/cdc_control.py dismiss-popup
-3. Loop sections 1-4: read-mcq → solve → answer → next (audit-skipped = 0)
-4. Figure questions: screenshot → analyze_figure.py → use vision_analysis → answer
-5. Section 5: set-language-python → set-code → compile-run → submit-code → next
-6. Submit Test when all sections done
+STRICT SESSION ORDER:
+
+PHASE 1 — TEXT MCQs (playwright + DeepSeek):
+- Navigate to cdc.vit.ac.in/test, dismiss Okay popup
+- Sections 1-4: snapshot each question with playwright
+- Text-only questions: solve with AI, click answer, Next
+- Visual/figure questions (graphs, charts, dice, patterns, images): SKIP — do NOT use vision yet
+- Use question grid to cover every question in each section
+
+PHASE 2 — CODING (playwright + DeepSeek):
+- Section 5: select Python (3.8), write code via evaluate, Compile & Run
+- Submit Code until ALL testcases pass (e.g. 6/6)
+- Then Next
+
+PHASE 3 — VISUAL MCQs LAST (playwright + vision-tool Gemini):
+- Only after Phase 1 text and Phase 2 coding are done
+- Return to every skipped visual question via question grid
+- playwright screenshot → vision-tool analyze_image with model=gemini-3.5-flash (fallback: gemini-3.1-flash-lite)
+- DeepSeek reads Gemini output, picks answer, playwright clicks
+
+PHASE 4 — Submit Test when Skipped = 0 in every section.
 "@
 
-Write-Host "Starting OpenCode Zen ($Model)..." -ForegroundColor Cyan
+Write-Host "Starting OpenCode ($Model)..." -ForegroundColor Cyan
 opencode run --auto -m $Model $Prompt

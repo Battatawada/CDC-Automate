@@ -70,7 +70,7 @@ def _start_background_refresh():
 TOOLS = {
     "analyze_image": {
         "name": "analyze_image",
-        "description": "Analyse an image file and return a description prefixed with the filename. Covers text, colours, layout, UI elements, typography, spacing, etc. Pass a custom prompt for focus.",
+        "description": "Analyse an image file. ALWAYS pass model='gemini-3.5-flash' (reliable). For cheapest use model='gemini-3.1-flash-lite'. Do NOT use gemini-2.5-flash (404).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -145,27 +145,34 @@ def _resolve_path(raw):
 
 
 def handle_tool_call(name, args):
-    vp = _get_vp()
-    tool_map = {
-        "analyze_image": vp.analyze,
-        "analyze_video": vp.analyze,
-    }
-
-    if name not in tool_map:
-        return {"content": [{"type": "text", "text": f"Unknown tool: {name}"}], "isError": True}
-
     raw_path = args.get("path", "")
     path = _resolve_path(raw_path)
     prompt = args.get("prompt", "")
-    model = args.get("model", None)
+    model = args.get("model") or "gemini-3.5-flash"
 
-    try:
-        result = tool_map[name](path, prompt, model)
-        return {"content": [{"type": "text", "text": result}]}
-    except FileNotFoundError as e:
-        return {"content": [{"type": "text", "text": str(e)}], "isError": True}
-    except Exception as e:
-        return {"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True}
+    if name == "analyze_image":
+        try:
+            # Fast path: direct Gemini API (avoids vision_proxy 29-backend chain)
+            scripts_dir = os.path.join(os.path.dirname(SCRIPT_DIR), "scripts")
+            if scripts_dir not in sys.path:
+                sys.path.insert(0, scripts_dir)
+            from gemini_vision import analyze_image as gemini_analyze
+            result = gemini_analyze(path, prompt, model)
+            return {"content": [{"type": "text", "text": result}]}
+        except Exception as e:
+            return {"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True}
+
+    if name == "analyze_video":
+        vp = _get_vp()
+        try:
+            result = vp.analyze(path, prompt, model)
+            return {"content": [{"type": "text", "text": result}]}
+        except FileNotFoundError as e:
+            return {"content": [{"type": "text", "text": str(e)}], "isError": True}
+        except Exception as e:
+            return {"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True}
+
+    return {"content": [{"type": "text", "text": f"Unknown tool: {name}"}], "isError": True}
 
 
 @server.call_tool()
