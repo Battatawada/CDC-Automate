@@ -1,0 +1,19 @@
+---
+description: CDC VIT placement test automation — see AGENTS.md (cross-IDE)
+alwaysApply: true
+---
+
+# CDC VIT Test Automation
+
+**Shared rules live in `AGENTS.md`** (works across Cursor, Antigravity, Claude Code, etc.).
+
+When the user asks to complete/solve a test, or a browser tab is on `cdc.vit.ac.in/test`:
+
+1. **Read** `AGENTS.md` and `context.md` first.
+2. **Browser control:** Use `cursor-ide-browser` MCP (`browser_tabs` → `browser_lock`). Solve all questions with your own reasoning — scripts are fallback only.
+3. Dismiss proctoring `Okay` popup → work through all sections.
+4. **MCQ**: extract via CDP, solve, click exact label, **Next**. Zero skipped.
+5. **Coding (section 5)**: **Python (3.8)** only, `print(x, end='')`, **Compile & Run** → **Submit Code** (all pass) → **Next**.
+6. **Submit Test** only when every section is complete.
+
+Critical: Python in C compiler = `Compilation failed`. Verify dropdown says `Python (3.8)`.

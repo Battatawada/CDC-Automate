@@ -1,0 +1,44 @@
+# Browser session (login cookies, cache)
+.browser-profile-debug/
+
+# Screenshots from test runs
+screenshots/
+
+# Secrets & local config
+vision-for-opencode/config.json
+.env
+.env.local
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Temp & logs
+*.log
+*.tmp
+temp/
+.playwright-mcp/
+
+# Node
+node_modules/
+
+# Solutions from test runs
+solution*.py

@@ -1,0 +1,25 @@
+{
+  "antigravity.commands.approvalScope": "workspace",
+  "antigravity.commands.alwaysAllow": [
+    {
+      "pattern": "python scripts/cdc_control.py *",
+      "match": "glob"
+    },
+    {
+      "pattern": "python scripts\\\\cdc_control.py *",
+      "match": "glob"
+    },
+    {
+      "pattern": "cd *CDC Automate*",
+      "match": "glob"
+    },
+    {
+      "pattern": "pip install -r requirements.txt",
+      "match": "glob"
+    },
+    {
+      "pattern": "playwright install *",
+      "match": "glob"
+    }
+  ]
+}
