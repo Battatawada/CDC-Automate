@@ -1,16 +1,30 @@
 # IDE Setup — Browser Control for CDC Tests
 
-This guide lets **any AI IDE** automate CDC VIT tests the same way.
+> **Start here:** [docs/setup.md](setup.md) for the full step-by-step setup guide.
+
+This guide covers **per-IDE browser control**. The agent always solves questions itself — these methods only control the browser.
 
 ## Prerequisites
 
-1. Log into `cdc.vit.ac.in` in Chrome or Edge (normal browser, not incognito)
-2. Open the test tab: `https://cdc.vit.ac.in/test?id=...`
-3. Choose a control method below
+1. Clone repo: `git clone https://github.com/Battatawada/CDC-Automate.git`
+2. Log into `cdc.vit.ac.in` in Chrome (not incognito)
+3. Open the test tab: `https://cdc.vit.ac.in/test?id=...`
+4. Choose a control method below
 
 ---
 
-## Method 1: CLI (works everywhere)
+## Method 1: Cursor (recommended — AI-first)
+
+1. Open project in Cursor — `.cursor/rules/cdc-vit-test.mdc` loads automatically
+2. Open your CDC test tab in Chrome
+3. In chat: `Complete this CDC practice test. Read AGENTS.md first.`
+4. Agent uses **cursor-ide-browser** MCP: `browser_tabs` → `browser_lock` → interact → `browser_unlock`
+
+No scripts or Python install required for the primary workflow.
+
+---
+
+## Method 2: CLI (fallback — works everywhere)
 
 Best fallback when your IDE has no browser MCP. Any agent with terminal access can run these commands.
 
@@ -62,23 +76,13 @@ python scripts/cdc_control.py read-mcq
 
 ---
 
-## Method 2: Cursor
-
-1. Ensure **cursor-ide-browser** MCP is enabled (built into Cursor)
-2. Agent reads `AGENTS.md` + `context.md`
-3. Uses `browser_tabs`, `browser_lock`, `browser_cdp`, `browser_click`
-
-Cursor-specific rule: `.cursor/rules/cdc-vit-test.mdc` (points to `AGENTS.md`).
-
----
-
 ## Method 3: Antigravity
 
 Antigravity reads **`AGENTS.md`** automatically (v1.20.3+). Optional Antigravity-specific rules in `.agent/rules/`.
 
 **Option A — Chrome integration:** Use Antigravity's built-in Chrome/browser tools on the open test tab.
 
-**Option B — CLI:** Same as Method 1. Antigravity agents can run shell commands.
+**Option B — CLI:** Same as Method 2. Antigravity agents can run shell commands.
 
 **Option C — MCP:** Add Playwright MCP (see Method 5).
 
@@ -94,7 +98,7 @@ These tools read **`AGENTS.md`** at project root.
 - **Windsurf:** Reads AGENTS.md via Cascade rules
 - **GitHub Copilot:** Reads AGENTS.md in supported workspaces
 
-For browser control, use the **CLI** (Method 1) or configure **Playwright MCP** (Method 5).
+For browser control, use the **CLI** (Method 2) or configure **Playwright MCP** (Method 5).
 
 ---
 
@@ -167,4 +171,5 @@ python scripts/cdc_control.py --cdp http://127.0.0.1:9333 connect
 | `scripts/cdc_control.py` | Universal CLI browser driver |
 | `.cursor/rules/` | Cursor-specific pointer to AGENTS.md |
 | `.agent/rules/` | Antigravity workspace rules |
-| `mcp-configs/` | Example MCP server configs |
+| `docs/setup.md` | Full step-by-step setup guide |
+| `scripts/gemini_vision.py` | Direct Gemini API for figure MCQs |

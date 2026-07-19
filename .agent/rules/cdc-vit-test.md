@@ -1,13 +1,14 @@
-# CDC Practice Mock Automation
+# CDC VIT Test Automation
 
-This repo automates **TCS NQT practice mocks** on `cdc.vit.ac.in` (not live exams).
+**Shared rules live in `AGENTS.md`** — read that file first.
 
-When the user asks to run the mock workflow:
+When the user asks to complete/solve a test, or a browser tab is on `cdc.vit.ac.in/test`:
 
-1. **Read** `GEMINI.md`, `AGENTS.md`, and `context.md`.
-2. **Connect** via CLI: `python scripts/cdc_control.py connect` (see `docs/antigravity.md`).
-3. `dismiss-popup` → loop sections with `read-mcq` / `answer` / `next`.
-4. **Coding**: `set-language-python` → `set-code` → `compile-run` → `submit-code` → `next`.
-5. **Submit Test** when all sections done. **Skipped = 0** per section.
+1. **Read** `AGENTS.md` and `context.md`.
+2. **Browser control:** Use built-in browser tools or `cursor-ide-browser` MCP. Solve all questions with your own reasoning — scripts are fallback only.
+3. Dismiss proctoring **Okay** popup → work through all sections.
+4. **MCQ**: read question → solve → click exact label → **Next**. Zero skipped.
+5. **Coding (section 5)**: **Python (3.8)** only, `print(x, end='')`, **Compile & Run** → **Submit Code** (all pass) → **Next**.
+6. **Submit Test** only when every section is complete.
 
-Critical: Python (3.8) only. Do not switch browser tabs.
+Critical: Python in C compiler = `Compilation failed`. Verify dropdown says `Python (3.8)`.

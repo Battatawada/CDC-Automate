@@ -56,8 +56,12 @@ Coding section: **Python (3.8) only**, all test cases pass before submit.
 **Trigger when** question mentions: graph, chart, figure, diagram, dice, pattern, venn, bar, pie, cube, net, fold, series, image, `shown below`, `given below` — OR question text is empty but options exist.
 
 1. `browser_take_screenshot` (or CLI: `screenshot -o screenshots/q.png`)
-2. Analyze the image with your vision capability (or `analyze_figure.py` / vision MCP as helper)
-3. Pick exact option → click → Next
+2. **Analyze with your own vision** (preferred). If the figure is too complex, use the Gemini helper:
+   ```powershell
+   python scripts/analyze_figure.py screenshots/q.png -q "QUESTION" -o '["opt1","opt2","opt3","opt4"]'
+   ```
+   Uses `scripts/gemini_vision.py` (default model: `gemini-3.5-flash`). You still pick the answer.
+3. Click exact option label → Next
 
 ---
 

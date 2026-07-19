@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure MCQ pipeline: screenshot -> Gemini vision -> JSON for DeepSeek solver."""
+"""Figure MCQ: screenshot -> Gemini vision -> JSON for DeepSeek."""
 
 from __future__ import annotations
 
@@ -8,18 +8,13 @@ import json
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VISION_DIR = os.path.join(ROOT, "vision-for-opencode")
-sys.path.insert(0, VISION_DIR)
-
-from vision_proxy import analyze  # noqa: E402
-
-DEFAULT_VISION_MODEL = "gemini-2.5-flash"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gemini_vision import DEFAULT_MODEL, analyze_image  # noqa: E402
 
 FIGURE_PROMPT = """Analyze this placement-test MCQ screenshot. Extract ALL visual facts needed to answer.
 
 Include:
-- Graphs/charts: axes, labels, values, trends, legend, units
+- Graphs/charts: axes, labels, values, trends, legend, units, exact bar heights
 - Dice/patterns/series: exact pattern, orientation, what comes next
 - Venn diagrams: counts per region
 - Bar/pie charts: heights/slices; note scale (e.g. if 150 sample = 12000 population)
@@ -46,11 +41,14 @@ def _format_options(options: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Send figure screenshot to Gemini; return analysis for DeepSeek")
-    parser.add_argument("screenshot", help="Path to question screenshot (PNG)")
-    parser.add_argument("--question", "-q", default="", help="MCQ question text")
-    parser.add_argument("--options", "-o", default="", help="Options (newline-separated or JSON array)")
-    parser.add_argument("--model", "-m", default=DEFAULT_VISION_MODEL, help="Gemini model (default: gemini-2.5-flash)")
+    parser = argparse.ArgumentParser(description="Gemini vision for figure MCQs")
+    parser.add_argument("screenshot", help="PNG screenshot path")
+    parser.add_argument("--question", "-q", default="")
+    parser.add_argument("--options", "-o", default="")
+    parser.add_argument(
+        "--model", "-m", default=DEFAULT_MODEL,
+        help=f"Gemini model (default: {DEFAULT_MODEL})",
+    )
     args = parser.parse_args()
 
     prompt = FIGURE_PROMPT.format(
@@ -58,18 +56,17 @@ def main() -> None:
         options=_format_options(args.options),
     )
 
-    vision_text = analyze(args.screenshot, prompt, args.model)
+    vision_text = analyze_image(args.screenshot, prompt, args.model)
 
-    out = {
-        "solver_model": "opencode/deepseek-v4-flash",
-        "vision_model": args.model,
+    print(json.dumps({
+        "solver_model": "opencode/deepseek-v4-flash-free",
+        "vision_model": args.model or DEFAULT_MODEL,
         "screenshot": os.path.abspath(args.screenshot),
         "question": args.question,
         "options": _format_options(args.options),
         "vision_analysis": vision_text,
-        "next_step": "DeepSeek: use vision_analysis + question + options to choose exact option label, then answer + next",
-    }
-    print(json.dumps(out, indent=2, ensure_ascii=False))
+        "next_step": "DeepSeek: use vision_analysis + options, pick exact label, then answer and next",
+    }, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
